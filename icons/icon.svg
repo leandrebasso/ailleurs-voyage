@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#070b14"/><stop offset="1" stop-color="#132043"/>
+  </linearGradient></defs>
+  <rect width="64" height="64" rx="14" fill="url(#g)"/>
+  <circle cx="32" cy="32" r="17" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>
+  <circle cx="32" cy="32" r="9" fill="#ffb703"/>
+  <path d="M32 9v6M32 49v6M9 32h6M49 32h6" stroke="#4cc9f0" stroke-width="2.5" stroke-linecap="round"/>
+</svg>"""
+
+# ---------------------------------------------------------------------------
+# 3. La page : structure HTML
+# ---------------------------------------------------------------------------
+
+HTML = """<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AILLEURS — vols au juste prix, saison et adresses</title>
+<meta name="description" content="Prix de vols releves en direct, hotels, lieux a voir et bonne saison.">
+<meta name="theme-color" content="#070b14">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./assets/app.css">
+</head>
+<body>
+<a class="saut" href="#recherche">Aller a la recherche</a>
+
+<header class="top">
+  <div class="marque">
+    <span class="marque__pastille" aria-hidden="true"></span>
+    <span class="marque__nom">AILLEURS</span>
+  </div>
+  <p class="marque__accroche">__ACCROCHE__</p>
+  <div class="top__etat" id="etatReseau"><span class="point"></span><span id="etatTexte">Pret</span></div>
+</header>
+
+<main>
+  <section class="carte recherche" id="recherche">
+    <form id="formRecherche" autocomplete="on">
+      <div class="grille">
+        <label class="champ">
+          <span class="champ__label">Depart</span>
+          <input class="champ__input" id="depart" name="depart" placeholder="Beauvais" required list="listeAeroports">
+          <span class="champ__aide" id="aideDepart"></span>
+        </label>
+        <label class="champ">
+          <span class="champ__label">Destination</span>
+          <input class="champ__input" id="destination" name="destination" placeholder="Lisbonne" required list="listeAeroports">
+          <span class="champ__aide" id="aideDestination"></span>
+        </label>
+        <label class="champ">
+          <span class="champ__label">Aller</span>
+          <input class="champ__input" id="dateAller" name="dateAller" type="date" required>
+        </label>
+        <label class="champ">
+          <span class="champ__label">Retour</span>
+          <input class="champ__input" id="dateRetour" name="dateRetour" type="date">
+        </label>
+        <label class="champ">
+          <span class="champ__label">Voyageurs</span>
+          <input class="champ__input" id="voyageurs" name="voyageurs" type="number" min="1" max="9" value="1">
+        </label>
+        <button class="bouton bouton--fort" type="submit" id="boutonChercher">
+          <span id="boutonTexte">Chercher</span>
+        </button>
+      </div>
+      <datalist id="listeAeroports"></datalist>
+    </form>
+    <p class="note" id="noteDonnees">Vols : tarifs reels releves a l'instant. Hotels et lieux : donnees OpenStreetMap et Wikipedia. Aucun chiffre n'est invente.</p>
+  </section>
+
+  <div id="message" class="message" hidden></div>
+
+  <section id="resultats" hidden>
+    <div class="carte entete" id="enteteDestination"></div>
+
+    <div class="colonnes">
+      <div class="colonne">
+        <section class="carte bloc" id="blocVols"></section>
+        <section class="carte bloc" id="blocHotels"></section>
+        <section class="carte bloc" id="blocLieux"></section>
+      </div>
+      <div class="colonne">
+        <section class="carte bloc" id="blocSaisons"></section>
+        <section class="carte bloc" id="blocAlertes"></section>
+        <section class="carte bloc" id="blocDepuis"></section>
+      </div>
+    </div>
+  </section>
+
+  <section class="carte bloc" id="blocSources">
+    <h2 class="bloc__titre">D'ou viennent les chiffres</h2>
+    <ul class="liste">
+      <li><span class="liste__rang">1</span><div><div class="liste__titre">Vols</div>
+        <div class="liste__texte">Tarifs Ryanair releves en direct (API publique de la compagnie), horodates a la minute. Aucun prix estime.</div></div></li>
+      <li><span class="liste__rang">2</span><div><div class="liste__titre">Climat</div>
+        <div class="liste__texte">Moyennes reelles des trois dernieres annees, Open-Meteo, station la plus proche.</div></div></li>
+      <li><span class="liste__rang">3</span><div><div class="liste__titre">Lieux</div>
+        <div class="liste__texte">Articles geolocalises de Wikipedia dans un rayon de 12 km.</div></div></li>
+      <li><span class="liste__rang">4</span><div><div class="liste__titre">Hotels</div>
+        <div class="liste__texte">Etablissements reels recenses dans OpenStreetMap. Les tarifs des chambres ne sont pas publics : un lien ouvre la recherche datee.</div></div></li>
+    </ul>
+    <p class="texte" style="margin-top:12px">Les prix affiches correspondent a la date et au nombre de voyageurs demandes. Ils peuvent changer a tout moment : le tarif qui compte est celui de la compagnie au moment du paiement.</p>
+  </section>
+</main>
+
+<footer class="pied">
+  <p>AILLEURS — vols Ryanair, climat Open-Meteo, lieux Wikipedia, hotels OpenStreetMap. Aucune reservation, aucun compte.</p>
+</footer>
+
+<script type="module" src="./assets/app.js"></script>
+</body>
+</html>
