@@ -77,6 +77,19 @@ function trouverAeroport(saisie) {
 
 // --- lectures reseau ------------------------------------------------------
 
+let instantane = null;
+async function chargerInstantane() {
+  if (instantane) return instantane;
+  try { instantane = await lireJson('./data/departs.json', 8000); } catch (e) { instantane = { origines: {} }; }
+  return instantane;
+}
+function offreInstantane(depart, arrivee) {
+  const bloc = instantane && instantane.origines ? instantane.origines[depart] : null;
+  if (!bloc) return null;
+  const offre = (bloc.offres || []).find((x) => x.code === arrivee);
+  return offre ? Object.assign({}, offre, { genere: instantane.genere }) : null;
+}
+
 async function lireJson(url, delai) {
   const controleur = new AbortController();
   const minuteur = setTimeout(() => controleur.abort(), delai || 9000);
@@ -92,7 +105,9 @@ async function ryanair(parametres) {
   const essais = [
     () => lireJson(base),
     () => lireJson('https://api.allorigins.win/raw?url=' + encodeURIComponent(base)),
+    () => lireJson('https://api.codetabs.com/v1/proxy/?quest=' + encodeURIComponent(base)),
     () => lireJson('https://corsproxy.io/?' + encodeURIComponent(base)),
+    () => lireJson('https://api.allorigins.win/get?url=' + encodeURIComponent(base)).then((x) => JSON.parse(x.contents)),
   ];
   let derniere = null;
   for (const essai of essais) {
@@ -397,9 +412,21 @@ async function chercher(evenement) {
   setEtat('Lecture des tarifs', 'occupe');
 
   const erreurs = [];
+  await chargerInstantane();
   const vols = await volsAllerRetour(a.code, b.code, aller, retour, pax).catch((e) => { erreurs.push(e.message); return null; });
-  const depuis = await offresDepuis(a.code, aller, pax).catch(() => []);
+  let depuis = await offresDepuis(a.code, aller, pax).catch(() => []);
   etat.vols = vols || [];
+  if (!etat.vols.length) {
+    const releve = offreInstantane(a.code, b.code);
+    if (releve) {
+      etat.vols = [{ prix: releve.prix, depart: releve.date, de: a.aeroport, vers: b.aeroport, numero: releve.numero, retourDepart: null, releve: releve.genere }];
+      erreurs.length = 0;
+    }
+  }
+  if (!depuis.length) {
+    const bloc = instantane.origines ? instantane.origines[a.code] : null;
+    depuis = bloc ? (bloc.offres || []).slice(0, 8).map((x) => ({ prix: x.prix, ville: x.ville, code: x.code, date: x.date })) : [];
+  }
   etat.depuis = depuis;
 
   const ville = await geocoder(b.ville).catch(() => null);
