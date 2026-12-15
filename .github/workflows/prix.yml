@@ -1,0 +1,35 @@
+name: releve-des-prix
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch: {}
+  push:
+    paths:
+      - "scripts/collecter.mjs"
+      - ".github/workflows/prix.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: releve
+  cancel-in-progress: true
+
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Relever les tarifs reels
+        run: node scripts/collecter.mjs
+      - name: Publier le releve
+        run: |
+          git config user.name "ailleurs-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/departs.json
+          git diff --cached --quiet || git commit -m "donnees: releve des tarifs"
+          git push
