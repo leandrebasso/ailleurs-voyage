@@ -185,7 +185,7 @@ HTML = """<!doctype html>
   <p>AILLEURS — vols Ryanair, climat Open-Meteo, lieux Wikipedia, hotels OpenStreetMap. Aucune reservation, aucun compte.</p>
 </footer>
 
-<script type="module" src="./assets/app.js"></script>
+<script type="module" src="./assets/app.js?v=4"></script>
 </body>
 </html>
 """
@@ -436,7 +436,23 @@ function trouverAeroport(saisie) {
   let trouve = AEROPORTS.find((a) => a[0] === code);
   if (!trouve) trouve = AEROPORTS.find((a) => sansAccent(a[1]) === t);
   if (!trouve) trouve = AEROPORTS.find((a) => sansAccent(a[1]).startsWith(t) || sansAccent(a[2]).includes(t));
-  return trouve ? { code: trouve[0], ville: trouve[1], aeroport: trouve[2] } : null;
+  if (trouve) return { code: trouve[0], ville: trouve[1], aeroport: trouve[2] };
+  if (instantane && instantane.origines) {
+    const cles = Object.keys(instantane.origines);
+    for (let i = 0; i < cles.length; i += 1) {
+      const cle = cles[i];
+      const bloc = instantane.origines[cle] || {};
+      if (cle === code) return { code: cle, ville: bloc.nom || cle, aeroport: bloc.nom || cle };
+      const offres = bloc.offres || [];
+      for (let j = 0; j < offres.length; j += 1) {
+        if (offres[j].code === code || sansAccent(offres[j].ville) === t) {
+          return { code: offres[j].code, ville: offres[j].ville, aeroport: offres[j].ville };
+        }
+      }
+    }
+  }
+  if (code.length === 3 && code >= 'AAA' && code <= 'ZZZ') return { code: code, ville: code, aeroport: code };
+  return null;
 }
 
 // --- lectures reseau ------------------------------------------------------
@@ -757,6 +773,7 @@ function verifier() {
 
 async function chercher(evenement) {
   if (evenement) evenement.preventDefault();
+  await chargerInstantane();
   const a = trouverAeroport($('#depart').value);
   const b = trouverAeroport($('#destination').value);
   if (!a) { message('Aeroport de depart inconnu. Ecrivez une ville de la liste ou un code IATA.'); return; }
