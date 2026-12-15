@@ -425,7 +425,13 @@ function message(texte, ok) {
 }
 
 function trouverAeroport(saisie) {
-  const t = sansAccent(saisie);
+  const brut = String(saisie || '');
+  const parenthese = brut.match(/\(([A-Za-z]{3})\)/);
+  if (parenthese) {
+    const parCode = AEROPORTS.find((x) => x[0] === parenthese[1].toUpperCase());
+    if (parCode) return { code: parCode[0], ville: parCode[1], aeroport: parCode[2] };
+  }
+  const t = sansAccent(brut.replace(/\([^)]*\)/g, ' ').trim());
   const code = t.toUpperCase();
   let trouve = AEROPORTS.find((a) => a[0] === code);
   if (!trouve) trouve = AEROPORTS.find((a) => sansAccent(a[1]) === t);
