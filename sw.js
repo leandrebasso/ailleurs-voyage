@@ -1,6 +1,7 @@
 // AILLEURS — coquille mise en cache, donnees toujours en reseau.
-const VERSION = 'ailleurs-v1';
-const SHELL = ['./', 'index.html', 'assets/app.css', 'assets/app.js',
+const VERSION = 'ailleurs-v2';
+const SHELL = ['./', 'index.html', 'assets/app.css?v=2', 'assets/app.js?v=2',
+  'assets/voyage-hero.jpg', 'assets/voyage-plage.jpg',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 const url = (chemin) => new URL(chemin, self.registration.scope).href;
 
