@@ -1,6 +1,7 @@
 // AILLEURS — tarifs reels, climat reel, lieux reels. Aucun prix invente.
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const MOIS_COURTS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const CLE = 'ailleurs.v2';
 
 const AEROPORTS = [
@@ -202,7 +203,7 @@ async function climat(lat, lon) {
     if ((d.precipitation_sum[i] || 0) > 1) mois[m].jours++;
     mois[m].n++;
   }
-  return mois.map((m) => ({ tmax: m.tmax / m.n, tmin: m.tmin / m.n, jours: m.jours / m.n }));
+  return mois.map((m) => ({ tmax: m.tmax / m.n, tmin: m.tmin / m.n, jours: (m.jours * 30.44) / Math.max(1, m.n) }));
 }
 
 async function meteo(lat, lon) {
@@ -221,11 +222,18 @@ function ciel(code) {
 }
 
 async function geocoder(ville) {
-  const r = await lireJson('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(ville)
-    + '&count=1&language=fr&format=json', 10000);
-  const v = (r.results || [])[0];
-  if (!v) throw new Error('Ville introuvable : ' + ville);
-  return { nom: v.name, pays: v.country, lat: v.latitude, lon: v.longitude, region: v.admin1 || '' };
+  const url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(ville)
+    + '&count=1&language=fr&format=json';
+  let derniere = null;
+  for (let essai = 0; essai < 3; essai += 1) {
+    try {
+      const r = await lireJson(url, 12000);
+      const v = (r.results || [])[0];
+      if (v) return { nom: v.name, pays: v.country, lat: v.latitude, lon: v.longitude, region: v.admin1 || '' };
+    } catch (e) { derniere = e; }
+    if (essai < 2) await new Promise((ok) => setTimeout(ok, 600));
+  }
+  throw new Error(derniere ? derniere.message : 'Ville introuvable : ' + ville);
 }
 
 async function photoVille(nom) {
@@ -376,7 +384,7 @@ function rendreSaisons() {
     + c.map((m, i) => {
       const largeur = 8 + ((m.tmax - min) / Math.max(1, max - min)) * 92;
       return '<div class="mois' + (meilleurs.includes(i) ? ' mois--best' : '') + '">'
-        + '<span class="mois__nom">' + MOIS[i].slice(0, 4) + '</span>'
+        + '<span class="mois__nom">' + MOIS_COURTS[i] + '</span>'
         + '<span class="mois__barre"><span class="mois__remplissage' + (meilleurs.includes(i) ? ' bon' : '')
         + '" style="width:' + largeur.toFixed(0) + '%"></span></span>'
         + '<span class="mois__valeur">' + Math.round(m.tmax) + '° · ' + Math.round(m.jours) + 'j</span></div>';
@@ -426,6 +434,13 @@ function verifier() {
   }
   const el = $('#etatAlerte');
   if (el) el.textContent = 'Seuil atteint : ' + euros(meilleur.prix) + ' ' + etat.memo.route;
+}
+
+function rendreIndisponible() {
+  const texte = 'Les informations locales n’ont pas pu être chargées pour le moment. Relancez la recherche dans un instant.';
+  $('#blocSaisons').innerHTML = '<h2 class="bloc__titre">' + ic('calendar') + ' Quand partir</h2><p class="bloc__sous">' + texte + '</p>';
+  $('#blocLieux').innerHTML = '<h2 class="bloc__titre">' + ic('pin') + ' À voir</h2><p class="bloc__sous">' + texte + '</p>';
+  $('#blocHotels').innerHTML = '<h2 class="bloc__titre">' + ic('bed') + ' Hôtels</h2><p class="bloc__sous">' + texte + '</p>';
 }
 
 // --- recherche ------------------------------------------------------------
@@ -494,9 +509,11 @@ async function chercher(evenement) {
     if (clim) rendreSaisons(); else $('#blocSaisons').innerHTML = '<h2 class="bloc__titre">' + ic('calendar') + ' Quand partir</h2><p class="bloc__sous">Climat indisponible pour cette ville.</p>';
     rendreLieux(); rendreHotels();
   } else {
+    etat.climat = null; etat.lieux = []; etat.hotels = []; etat.ville = null;
     $('#enteteDestination').innerHTML = '<div class="entete__corps"><div>'
       + '<p class="entete__eyebrow">' + ic('plane') + '<span>' + esc(a.code) + ' → ' + esc(b.code) + '</span></p>'
       + '<h1>' + esc(b.ville) + '</h1><p class="sous">' + esc(a.aeroport) + ' vers ' + esc(b.aeroport) + '</p></div></div>';
+    rendreIndisponible();
   }
 
   etat.maj = etat.maj || new Date();

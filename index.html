@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./assets/app.css?v=2">
+  <link rel="stylesheet" href="./assets/app.css?v=3">
 </head>
 <body>
   <a class="saut" href="#recherche">Aller à la recherche</a>
@@ -85,11 +85,11 @@
             <span class="champ__aide" id="aideDestination"></span>
           </label>
           <label class="champ" for="dateAller">
-            <span class="champ__label">Aller</span>
+            <span class="champ__label">Aller (dès le)</span>
             <input class="champ__input" id="dateAller" name="aller" type="date" required>
           </label>
           <label class="champ" for="dateRetour">
-            <span class="champ__label">Retour</span>
+            <span class="champ__label">Retour (dès le)</span>
             <input class="champ__input" id="dateRetour" name="retour" type="date">
           </label>
           <label class="champ champ--pax" for="voyageurs">
@@ -102,7 +102,7 @@
         </div>
         <datalist id="listeAeroports"></datalist>
       </form>
-      <p class="noteDonnees"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Tarifs Ryanair en euros, hors bagages. Les prix peuvent changer avant la réservation.</span></p>
+      <p class="noteDonnees"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Tarifs Ryanair en euros, hors bagages, sur une fenêtre de quelques jours autour de vos dates. Les prix peuvent changer avant la réservation.</span></p>
     </section>
 
     <div class="message" id="message" role="status" hidden></div>
@@ -160,6 +160,6 @@
     <p>Voyager simplement, au prix réel.</p>
   </footer>
 
-  <script src="./assets/app.js?v=2" defer></script>
+  <script src="./assets/app.js?v=3" defer></script>
 </body>
 </html>

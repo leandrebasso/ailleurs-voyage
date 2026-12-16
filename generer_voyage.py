@@ -56,7 +56,7 @@ HTML = r"""<!doctype html>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./assets/app.css?v=2">
+  <link rel="stylesheet" href="./assets/app.css?v=3">
 </head>
 <body>
   <a class="saut" href="#recherche">Aller à la recherche</a>
@@ -129,11 +129,11 @@ HTML = r"""<!doctype html>
             <span class="champ__aide" id="aideDestination"></span>
           </label>
           <label class="champ" for="dateAller">
-            <span class="champ__label">Aller</span>
+            <span class="champ__label">Aller (dès le)</span>
             <input class="champ__input" id="dateAller" name="aller" type="date" required>
           </label>
           <label class="champ" for="dateRetour">
-            <span class="champ__label">Retour</span>
+            <span class="champ__label">Retour (dès le)</span>
             <input class="champ__input" id="dateRetour" name="retour" type="date">
           </label>
           <label class="champ champ--pax" for="voyageurs">
@@ -146,7 +146,7 @@ HTML = r"""<!doctype html>
         </div>
         <datalist id="listeAeroports"></datalist>
       </form>
-      <p class="noteDonnees"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Tarifs Ryanair en euros, hors bagages. Les prix peuvent changer avant la réservation.</span></p>
+      <p class="noteDonnees"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>Tarifs Ryanair en euros, hors bagages, sur une fenêtre de quelques jours autour de vos dates. Les prix peuvent changer avant la réservation.</span></p>
     </section>
 
     <div class="message" id="message" role="status" hidden></div>
@@ -204,7 +204,7 @@ HTML = r"""<!doctype html>
     <p>Voyager simplement, au prix réel.</p>
   </footer>
 
-  <script src="./assets/app.js?v=2" defer></script>
+  <script src="./assets/app.js?v=3" defer></script>
 </body>
 </html>"""
 
@@ -589,6 +589,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 0 24px 72px; }
 JS = r"""// AILLEURS — tarifs reels, climat reel, lieux reels. Aucun prix invente.
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const MOIS_COURTS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 const CLE = 'ailleurs.v2';
 
 const AEROPORTS = [
@@ -790,7 +791,7 @@ async function climat(lat, lon) {
     if ((d.precipitation_sum[i] || 0) > 1) mois[m].jours++;
     mois[m].n++;
   }
-  return mois.map((m) => ({ tmax: m.tmax / m.n, tmin: m.tmin / m.n, jours: m.jours / m.n }));
+  return mois.map((m) => ({ tmax: m.tmax / m.n, tmin: m.tmin / m.n, jours: (m.jours * 30.44) / Math.max(1, m.n) }));
 }
 
 async function meteo(lat, lon) {
@@ -809,11 +810,18 @@ function ciel(code) {
 }
 
 async function geocoder(ville) {
-  const r = await lireJson('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(ville)
-    + '&count=1&language=fr&format=json', 10000);
-  const v = (r.results || [])[0];
-  if (!v) throw new Error('Ville introuvable : ' + ville);
-  return { nom: v.name, pays: v.country, lat: v.latitude, lon: v.longitude, region: v.admin1 || '' };
+  const url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(ville)
+    + '&count=1&language=fr&format=json';
+  let derniere = null;
+  for (let essai = 0; essai < 3; essai += 1) {
+    try {
+      const r = await lireJson(url, 12000);
+      const v = (r.results || [])[0];
+      if (v) return { nom: v.name, pays: v.country, lat: v.latitude, lon: v.longitude, region: v.admin1 || '' };
+    } catch (e) { derniere = e; }
+    if (essai < 2) await new Promise((ok) => setTimeout(ok, 600));
+  }
+  throw new Error(derniere ? derniere.message : 'Ville introuvable : ' + ville);
 }
 
 async function photoVille(nom) {
@@ -964,7 +972,7 @@ function rendreSaisons() {
     + c.map((m, i) => {
       const largeur = 8 + ((m.tmax - min) / Math.max(1, max - min)) * 92;
       return '<div class="mois' + (meilleurs.includes(i) ? ' mois--best' : '') + '">'
-        + '<span class="mois__nom">' + MOIS[i].slice(0, 4) + '</span>'
+        + '<span class="mois__nom">' + MOIS_COURTS[i] + '</span>'
         + '<span class="mois__barre"><span class="mois__remplissage' + (meilleurs.includes(i) ? ' bon' : '')
         + '" style="width:' + largeur.toFixed(0) + '%"></span></span>'
         + '<span class="mois__valeur">' + Math.round(m.tmax) + '° · ' + Math.round(m.jours) + 'j</span></div>';
@@ -1014,6 +1022,13 @@ function verifier() {
   }
   const el = $('#etatAlerte');
   if (el) el.textContent = 'Seuil atteint : ' + euros(meilleur.prix) + ' ' + etat.memo.route;
+}
+
+function rendreIndisponible() {
+  const texte = 'Les informations locales n’ont pas pu être chargées pour le moment. Relancez la recherche dans un instant.';
+  $('#blocSaisons').innerHTML = '<h2 class="bloc__titre">' + ic('calendar') + ' Quand partir</h2><p class="bloc__sous">' + texte + '</p>';
+  $('#blocLieux').innerHTML = '<h2 class="bloc__titre">' + ic('pin') + ' À voir</h2><p class="bloc__sous">' + texte + '</p>';
+  $('#blocHotels').innerHTML = '<h2 class="bloc__titre">' + ic('bed') + ' Hôtels</h2><p class="bloc__sous">' + texte + '</p>';
 }
 
 // --- recherche ------------------------------------------------------------
@@ -1082,9 +1097,11 @@ async function chercher(evenement) {
     if (clim) rendreSaisons(); else $('#blocSaisons').innerHTML = '<h2 class="bloc__titre">' + ic('calendar') + ' Quand partir</h2><p class="bloc__sous">Climat indisponible pour cette ville.</p>';
     rendreLieux(); rendreHotels();
   } else {
+    etat.climat = null; etat.lieux = []; etat.hotels = []; etat.ville = null;
     $('#enteteDestination').innerHTML = '<div class="entete__corps"><div>'
       + '<p class="entete__eyebrow">' + ic('plane') + '<span>' + esc(a.code) + ' → ' + esc(b.code) + '</span></p>'
       + '<h1>' + esc(b.ville) + '</h1><p class="sous">' + esc(a.aeroport) + ' vers ' + esc(b.aeroport) + '</p></div></div>';
+    rendreIndisponible();
   }
 
   etat.maj = etat.maj || new Date();
@@ -1184,8 +1201,8 @@ MANIFESTE = r"""{
 """
 
 SERVICE_WORKER = r"""// AILLEURS — coquille mise en cache, donnees toujours en reseau.
-const VERSION = 'ailleurs-v2';
-const SHELL = ['./', 'index.html', 'assets/app.css?v=2', 'assets/app.js?v=2',
+const VERSION = 'ailleurs-v3';
+const SHELL = ['./', 'index.html', 'assets/app.css?v=3', 'assets/app.js?v=3',
   'assets/voyage-hero.jpg', 'assets/voyage-plage.jpg',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 const url = (chemin) => new URL(chemin, self.registration.scope).href;
@@ -1201,10 +1218,18 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const cible = new URL(e.request.url);
   if (e.request.method !== 'GET' || cible.origin !== self.location.origin) return;
+  // Les pages passent toujours par le reseau d'abord : un nouveau deploiement est visible tout de suite.
+  if (e.request.mode === 'navigate') {
+    e.respondWith(fetch(e.request).then((reponse) => {
+      if (reponse && reponse.ok) { const copie = reponse.clone(); caches.open(VERSION).then((c) => c.put(e.request, copie)); }
+      return reponse;
+    }).catch(() => caches.match(e.request).then((cache) => cache || caches.match(url('index.html')))));
+    return;
+  }
   e.respondWith(caches.match(e.request).then((cache) => cache || fetch(e.request).then((reponse) => {
     if (reponse && reponse.ok) { const copie = reponse.clone(); caches.open(VERSION).then((c) => c.put(e.request, copie)); }
     return reponse;
-  }).catch(() => (e.request.mode === 'navigate' ? caches.match(url('index.html')) : undefined))));
+  })));
 });
 """
 
