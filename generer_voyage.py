@@ -656,7 +656,7 @@ function message(texte, ok) {
 }
 
 function trouverAeroport(saisie) {
-  const brut = String(saisie || '');
+  const brut = String(saisie || '').replace(/\\/g, '');
   const parenthese = brut.match(/\(([A-Za-z]{3})\)/);
   if (parenthese) {
     const parCode = AEROPORTS.find((x) => x[0] === parenthese[1].toUpperCase());
